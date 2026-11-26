@@ -1,0 +1,37 @@
+# Opsional (nilai tambah): jalankan aplikasi + PostgreSQL dengan satu perintah
+#   docker compose up --build        -> buka http://localhost:8000
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: sirkula
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sirkula"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: sirkula
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      MAIL_MAILER: log
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

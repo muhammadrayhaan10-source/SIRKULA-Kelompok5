@@ -1,0 +1,22 @@
+/* Penyesuaian visual SIRKULA di atas tema Acorn (font Plus Jakarta Sans, aksen emerald). */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap');
+
+body, .btn, .form-control, .form-select { font-family: 'Plus Jakarta Sans', 'Nunito Sans', sans-serif; }
+
+.sirkula-card { transition: transform .15s ease, box-shadow .15s ease; overflow: hidden; }
+.sirkula-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(16, 185, 129, .18); }
+.sirkula-thumb { height: 190px; object-fit: cover; background: #f1f5f4; }
+.text-truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+
+.tab-sirkula .nav-link { border-radius: 999px; padding: .45rem 1rem; }
+.tab-sirkula .nav-link.active { background: var(--primary); color: #fff; }
+
+.escrow-note { border-left: 4px solid var(--primary); background: rgba(16, 185, 129, .08); }
+.status-step { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; }
+.status-step .dot { width: 14px; height: 14px; border-radius: 50%; background: #cbd5d1; flex: none; }
+.status-step.done .dot { background: var(--primary); }
+.status-step.now .dot { background: #f59e0b; box-shadow: 0 0 0 4px rgba(245, 158, 11, .25); }
+.chat-bubble { max-width: 75%; padding: .6rem .9rem; border-radius: 14px; }
+.chat-bubble.me { background: var(--primary); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+.chat-bubble.them { background: rgba(0, 0, 0, .06); border-bottom-left-radius: 4px; }
+.va-number { font-family: monospace; font-size: 1.6rem; letter-spacing: 2px; }
