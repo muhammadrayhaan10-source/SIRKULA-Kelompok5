@@ -60,7 +60,7 @@
         @endauth
 
         <!-- Icons Menu Start -->
-        <ul class="list-unstyled list-inline text-center menu-icons">
+        <ul class="list-unstyled list-inline text-center menu-icons" style="position: relative; z-index: 1050;">
             @if (auth()->check() && auth()->user()->isUser())
                 <li class="list-inline-item">
                     <a href="{{ route('keranjang.index') }}" title="Keranjang">
@@ -87,7 +87,7 @@
             </li>
             @auth
             <li class="list-inline-item">
-                <a href="{{ route('notifikasi.index') }}" class="notification-button" title="Notifikasi">
+                <a href="{{ route('notifikasi.index') }}" class="d-inline-flex align-items-center" title="Notifikasi">
                     <div class="position-relative d-inline-flex">
                         <i data-acorn-icon="bell" data-acorn-size="18"></i>
                         @if ($notifBaru > 0)
