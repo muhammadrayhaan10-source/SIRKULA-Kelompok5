@@ -20,3 +20,34 @@ body, .btn, .form-control, .form-select { font-family: 'Plus Jakarta Sans', 'Nun
 .chat-bubble.me { background: var(--primary); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
 .chat-bubble.them { background: rgba(0, 0, 0, .06); border-bottom-left-radius: 4px; }
 .va-number { font-family: monospace; font-size: 1.6rem; letter-spacing: 2px; }
+
+/* Navigasi biar bisa digeser kalo menu terlalu banyak (desktop) */
+@media (min-width: 992px) {
+    html[data-placement=horizontal] .nav-container .menu-container {
+        flex: 1 1 0;
+        min-width: 0;            /* wajib agar bisa menyusut dan menggeser */
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;   /* batang geser tipis (Firefox) */
+        scrollbar-color: rgba(255, 255, 255, .6) transparent;
+    }
+    html[data-placement=horizontal] .nav-container .menu-container::-webkit-scrollbar { height: 4px; }
+    html[data-placement=horizontal] .nav-container .menu-container::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, .6);
+        border-radius: 4px;
+    }
+    html[data-placement=horizontal] .nav-container .menu-container .menu {
+        display: flex;
+        flex-wrap: nowrap;
+        width: max-content;
+        margin-left: 1rem;
+        margin-right: 1rem;
+    }
+    html[data-placement=horizontal] .nav-container .menu-container .menu > li { flex: 0 0 auto; }
+    html[data-placement=horizontal] .nav-container .menu-container .menu > li > a { padding: 0 .8rem; }
+
+    /* logo, ikon, dan profil tidak ikut tergeser */
+    html[data-placement=horizontal] .nav-container .logo,
+    html[data-placement=horizontal] .nav-container .menu-icons,
+    html[data-placement=horizontal] .nav-container .user-container { flex-shrink: 0; }
+}

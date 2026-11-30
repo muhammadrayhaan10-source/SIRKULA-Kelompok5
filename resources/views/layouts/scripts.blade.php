@@ -35,4 +35,17 @@
 <script src="{{ asset('js/scripts.js') }}"></script>
 <!-- Page Specific Scripts End -->
 
+<script>
+    (function () {
+        var m = document.querySelector('.nav-container .menu-container');
+        if (!m) return;
+        m.addEventListener('wheel', function (e) {
+            if (m.scrollWidth > m.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                m.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+    })();
+</script>
+
 @stack('scripts')
