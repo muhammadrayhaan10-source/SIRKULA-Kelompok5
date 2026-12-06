@@ -75,5 +75,12 @@ body, .btn, .form-control, .form-select { font-family: 'Plus Jakarta Sans', 'Nun
   z-index: 1;                      /* menu, logo, dropdown tetap di atas pola */
 }
 
+}   /* ← penutup @media, tetap di sini */
+
+/* Background halaman login & register */
+.fixed-background {
+    background: url('../img/sirkula/login-bg.svg') center / cover no-repeat !important;
 }
+
+
 
