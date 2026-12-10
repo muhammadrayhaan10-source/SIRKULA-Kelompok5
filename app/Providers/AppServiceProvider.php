@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -15,6 +16,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->environment('production')) {
+        URL::forceScheme('https');
+    }
         // Pastikan masa berlaku OTP bertipe angka (beberapa driver PDO mengembalikan string)
         \Seshac\Otp\Models\Otp::retrieved(function ($otp) {
             $otp->setRawAttributes(array_merge($otp->getAttributes(), ['validity' => (int) $otp->validity]), true);
