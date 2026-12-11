@@ -113,17 +113,21 @@
         <!-- Icons Menu Start -->
         <ul class="list-unstyled list-inline text-center menu-icons" style="position: relative; z-index: 1050;">
             @if (auth()->check() && auth()->user()->isUser())
-                <li class="list-inline-item">
-                    <a href="{{ route('keranjang.index') }}" title="Keranjang">
-                        <div class="position-relative d-inline-flex">
-                            <i data-acorn-icon="cart" data-acorn-size="18"></i>
-                            @if ($jumlahKeranjang > 0)
-                                <span class="badge bg-primary position-absolute top-0 start-100 translate-middle rounded-pill" style="font-size: .6rem;">{{ $jumlahKeranjang }}</span>
-                            @endif
-                        </div>
-                    </a>
-                </li>
-            @endif
+    <li class="list-inline-item">
+        <a href="{{ route('keranjang.index') }}" title="Keranjang" class="d-inline-flex align-items-center">
+            <div class="position-relative d-inline-flex align-items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="17" r="1.25"></circle>
+                    <circle cx="15" cy="17" r="1.25"></circle>
+                    <path d="M2 3h2.2l1.6 9.2a1.5 1.5 0 0 0 1.48 1.25h7.64a1.5 1.5 0 0 0 1.46-1.16L17.8 6.5H5"></path>
+                </svg>
+                @if ($jumlahKeranjang > 0)
+                    <span class="badge bg-primary position-absolute top-0 start-100 translate-middle rounded-pill" style="font-size: .6rem;">{{ $jumlahKeranjang }}</span>
+                @endif
+            </div>
+        </a>
+    </li>
+@endif
             <li class="list-inline-item">
                 <a href="#" id="colorButton" title="Ubah Tema">
                     <i data-acorn-icon="light-on" class="light" data-acorn-size="18"></i>
