@@ -79,18 +79,29 @@ class KeranjangController extends Controller
         return back()->with('success', 'Barang dihapus dari keranjang.');
     }
 
-    /** TRANSAKSI T1: checkout satu tab keranjang -> satu order (header) per penjual dengan banyak item (detail). */
+    /** TRANSAKSI T1: checkout item terpilih di keranjang -> satu order (header) per penjual dengan banyak item (detail). */
     public function checkout(Request $request)
     {
         $data = $request->validate([
             'tipe' => 'required|in:PRELOVED,TUKAR_TAMBAH,SEWA',
             'voucher' => 'nullable|string|max:30',
             'safezone_id' => 'nullable|integer',
+            'selected_items' => 'required|array|min:1',
+            'selected_items.*' => 'integer',
+        ], [
+            'selected_items.required' => 'Pilih minimal satu barang dengan mencentangnya terlebih dahulu.',
+            'selected_items.min' => 'Pilih minimal satu barang dengan mencentangnya terlebih dahulu.',
         ]);
 
         $orders = collect();
         $res = $this->aksi(function () use ($request, $data, &$orders) {
-            $orders = $this->checkout->checkout($request->user(), $data['tipe'], $data['voucher'] ?? null, $data['safezone_id'] ?? null);
+            $orders = $this->checkout->checkout(
+                $request->user(),
+                $data['tipe'],
+                $data['voucher'] ?? null,
+                $data['safezone_id'] ?? null,
+                $data['selected_items']
+            );
         }, 'Pesanan dibuat. Silakan selesaikan pembayaran.');
 
         if ($orders->isEmpty()) {
@@ -100,5 +111,32 @@ class KeranjangController extends Controller
         return redirect()->route('pesanan.bayar', $orders->first()->order_id)->with('success', $orders->count() > 1
             ? 'Pesanan dibuat (' . $orders->count() . ' penjual). Bayar pesanan pertama sekarang; sisanya ada di Riwayat Transaksi.'
             : 'Pesanan dibuat. Silakan pilih metode pembayaran.');
+    }
+
+    /** Direct checkout langsung dari halaman detail produk untuk semua layanan. */
+    public function checkoutLangsung(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'jumlah' => 'nullable|integer|min:1|max:99',
+            'tgl_sewa_mulai' => 'nullable|date',
+            'tgl_sewa_selesai' => 'nullable|date|after_or_equal:tgl_sewa_mulai',
+            'offer_id' => 'nullable|integer',
+            'voucher' => 'nullable|string|max:30',
+            'safezone_id' => 'nullable|integer',
+        ]);
+
+        $listing = Listing::findOrFail($id);
+        $order = null;
+
+        $res = $this->aksi(function () use ($request, $listing, $data, &$order) {
+            $order = $this->checkout->checkoutLangsung($request->user(), $listing, $data);
+        }, 'Pesanan dibuat. Silakan pilih metode pembayaran.');
+
+        if (!$order) {
+            return $res;
+        }
+
+        return redirect()->route('pesanan.bayar', $order->order_id)
+            ->with('success', 'Pesanan dibuat. Silakan pilih metode pembayaran.');
     }
 }

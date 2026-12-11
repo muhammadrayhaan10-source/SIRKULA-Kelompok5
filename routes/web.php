@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/keranjang', [KeranjangController::class, 'store'])->name('keranjang.store');
             Route::delete('/keranjang/{id}', [KeranjangController::class, 'destroy'])->whereNumber('id')->name('keranjang.destroy');
             Route::post('/keranjang/checkout', [KeranjangController::class, 'checkout'])->name('keranjang.checkout');
+            Route::post('/katalog/{id}/checkout', [KeranjangController::class, 'checkoutLangsung'])->whereNumber('id')->name('katalog.checkout');
 
             // Pesanan / riwayat transaksi (pembayaran, T3 serah terima & pengecekan, T5 pengembalian sewa)
             Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');

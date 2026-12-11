@@ -9,33 +9,38 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Safezone;
+use App\Models\TradeInOffer;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Models\VoucherUsage;
 use App\Support\Hitung;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * TRANSAKSI T1 - Pemesanan (header-detail).
- * Satu checkout membuat satu order (header) per penjual dengan banyak order_items (detail).
- * Seluruhnya di dalam DB::transaction(): bila satu langkah gagal, tidak ada order setengah jadi
- * dan stok tidak berubah.
+ * Mendukung checkout item terpilih dari keranjang maupun direct checkout dari detail produk.
  */
 class CheckoutService
 {
     /** @return Collection<int, Order> order yang dibuat */
-    public function checkout(User $user, string $tipe, ?string $kodeVoucher = null, ?int $safezoneId = null): Collection
+    public function checkout(User $user, string $tipe, ?string $kodeVoucher = null, ?int $safezoneId = null, ?array $selectedItemIds = null): Collection
     {
-        return DB::transaction(function () use ($user, $tipe, $kodeVoucher, $safezoneId) {
+        return DB::transaction(function () use ($user, $tipe, $kodeVoucher, $safezoneId, $selectedItemIds) {
+            if ($selectedItemIds !== null && count($selectedItemIds) === 0) {
+                throw new BisnisException('Pilih minimal satu barang untuk di-checkout');
+            }
+
             $cart = Cart::where('user_id', $user->user_id)->firstOrFail();
 
             $items = CartItem::where('cart_id', $cart->cart_id)
                 ->whereHas('listing', fn ($q) => $q->where('tipe_layanan', $tipe))
+                ->when($selectedItemIds !== null, fn ($q) => $q->whereIn('cart_item_id', $selectedItemIds))
                 ->orderBy('cart_item_id')->get();
 
             if ($items->isEmpty()) {
-                throw new BisnisException('Keranjang untuk layanan ini masih kosong');
+                throw new BisnisException('Pilih minimal satu barang yang valid untuk di-checkout');
             }
 
             // kunci baris barang agar stok tidak diperebutkan checkout lain
@@ -122,9 +127,125 @@ class CheckoutService
                 throw new BisnisException('Voucher tidak dapat dipakai untuk pesanan ini (periksa masa berlaku, kuota, dan minimal belanja)');
             }
 
+            // Hanya hapus barang yang dicentang; barang lainnya tetap tersimpan di keranjang
             CartItem::whereIn('cart_item_id', $items->pluck('cart_item_id'))->delete();
 
             return $orders;
+        });
+    }
+
+    /** Direct checkout langsung dari halaman detail produk untuk semua layanan */
+    public function checkoutLangsung(User $user, Listing $listingTarget, array $data): Order
+    {
+        return DB::transaction(function () use ($user, $listingTarget, $data) {
+            $l = Listing::where('listing_id', $listingTarget->listing_id)->lockForUpdate()->firstOrFail();
+
+            if ($l->status !== 'AKTIF') {
+                throw new BisnisException('Barang ini sedang tidak tersedia');
+            }
+            if ((int) $l->seller_id === (int) $user->user_id) {
+                throw new BisnisException('Anda tidak dapat membeli / menyewa barang milik sendiri');
+            }
+
+            $jumlah = max(1, (int) ($data['jumlah'] ?? 1));
+            $sewa = $l->tipe_layanan === 'SEWA';
+            $mulai = $selesai = null;
+            $durasi = null;
+            $deposit = 0.0;
+
+            if ($sewa) {
+                if (empty($data['tgl_sewa_mulai']) || empty($data['tgl_sewa_selesai'])) {
+                    throw new BisnisException('Tanggal mulai dan selesai sewa wajib diisi');
+                }
+                $mulai = Carbon::parse($data['tgl_sewa_mulai'])->startOfDay();
+                $selesai = Carbon::parse($data['tgl_sewa_selesai'])->startOfDay();
+                if ($selesai->lt($mulai) || $mulai->lt(today())) {
+                    throw new BisnisException('Rentang tanggal sewa tidak valid');
+                }
+                $durasi = Hitung::durasi($mulai, $selesai);
+                if ($durasi < ($l->min_durasi_hari ?? 1) || $durasi > ($l->max_durasi_hari ?? 365)) {
+                    throw new BisnisException('Durasi sewa di luar batas yang ditentukan penjual');
+                }
+                if (Hitung::bentrokSewa($l->listing_id, $mulai, $selesai) + $jumlah > $l->stok) {
+                    throw new BisnisException('Jadwal sewa bentrok dengan penyewa lain');
+                }
+                $hargaSatuan = (float) $l->harga_sewa_per_hari;
+                $subtotal = $hargaSatuan * $durasi * $jumlah;
+                $deposit = (float) ($l->deposit_sewa ?? 0) * $jumlah;
+            } else {
+                if ($jumlah > $l->stok) {
+                    throw new BisnisException('Stok barang tidak mencukupi');
+                }
+                $hargaSatuan = (float) $l->harga;
+                $subtotal = $hargaSatuan * $jumlah;
+            }
+
+            $offerId = !empty($data['offer_id']) ? (int) $data['offer_id'] : null;
+            $potongan = 0.0;
+            $tipeOrder = $offerId ? 'TUKAR_TAMBAH' : $l->tipe_layanan;
+
+            if ($offerId) {
+                $offer = TradeInOffer::find($offerId);
+                if (!$offer || $offer->status !== 'DITERIMA' || (int) $offer->buyer_id !== (int) $user->user_id || (int) $offer->listing_id !== (int) $l->listing_id) {
+                    throw new BisnisException('Penawaran tukar tambah tidak valid atau belum diterima penjual');
+                }
+                $potongan = min((float) $offer->estimasi_nilai, $subtotal);
+            } elseif ($l->tipe_layanan === 'TUKAR_TAMBAH') {
+                throw new BisnisException('Barang tukar tambah memerlukan penawaran yang sudah diterima');
+            }
+
+            $kodeVoucher = trim((string) ($data['voucher'] ?? ''));
+            $voucher = null;
+            $diskon = 0.0;
+            if ($kodeVoucher !== '') {
+                $voucher = Voucher::where('kode', strtoupper($kodeVoucher))->first();
+                if (!$voucher) {
+                    throw new BisnisException('Kode voucher tidak ditemukan');
+                }
+                $diskon = Hitung::diskonVoucher($voucher, $tipeOrder, $subtotal - $potongan);
+                if ($diskon <= 0) {
+                    throw new BisnisException('Voucher tidak dapat dipakai untuk pesanan ini');
+                }
+            }
+
+            $safezoneId = !empty($data['safezone_id']) ? (int) $data['safezone_id'] : null;
+            if ($safezoneId && !Safezone::where('safezone_id', $safezoneId)->where('is_verified', true)->exists()) {
+                throw new BisnisException('SafeZone tidak valid atau belum terverifikasi');
+            }
+
+            $biaya = Hitung::biayaLayanan($subtotal - $potongan);
+
+            $order = Order::create([
+                'kode_order' => 'TMP-' . uniqid(), 'buyer_id' => $user->user_id, 'seller_id' => $l->seller_id,
+                'voucher_id' => $voucher?->voucher_id, 'subtotal' => $subtotal, 'potongan_tukar_tambah' => $potongan,
+                'total_deposit' => $deposit, 'diskon_voucher' => $diskon, 'biaya_layanan' => $biaya,
+                'total_bayar' => ($subtotal - $potongan) - $diskon + $biaya + $deposit,
+                'safezone_id' => $safezoneId ?: $l->safezone_id,
+            ]);
+            $order->update(['kode_order' => sprintf('SRK-%s-%05d', now()->year, $order->order_id)]);
+
+            OrderItem::create([
+                'order_id' => $order->order_id, 'listing_id' => $l->listing_id, 'tipe_layanan' => $tipeOrder,
+                'harga_satuan' => $hargaSatuan, 'jumlah' => $jumlah,
+                'tgl_sewa_mulai' => $mulai?->toDateString(), 'tgl_sewa_selesai' => $selesai?->toDateString(),
+                'durasi_hari' => $durasi, 'deposit' => $deposit, 'offer_id' => $offerId,
+                'subtotal' => $subtotal,
+            ]);
+
+            if (!$sewa) {
+                $l->stok -= $jumlah;
+                if ($l->stok <= 0) {
+                    $l->status = 'TERJUAL';
+                }
+                $l->save();
+            }
+
+            if ($voucher) {
+                VoucherUsage::create(['voucher_id' => $voucher->voucher_id, 'user_id' => $user->user_id, 'order_id' => $order->order_id]);
+                $voucher->increment('terpakai');
+            }
+
+            return $order;
         });
     }
 
@@ -134,7 +255,7 @@ class CheckoutService
             $l = $i->listing;
 
             if ($l->status !== 'AKTIF') {
-                throw new BisnisException('Ada barang di keranjang yang sudah tidak tersedia');
+                throw new BisnisException('Ada barang terpilih yang sudah tidak tersedia');
             }
             if ((int) $l->seller_id === (int) $user->user_id) {
                 throw new BisnisException('Anda tidak dapat membeli barang milik sendiri');
