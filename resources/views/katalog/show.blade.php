@@ -87,17 +87,24 @@
                             <div class="alert alert-warning mb-0">Barang ini sedang tidak tersedia.</div>
                         @else
                             @if ($listing->tipe_layanan === 'PRELOVED')
-                                <form action="{{ route('keranjang.store') }}" method="POST" class="mb-2">
+                                <form method="POST" class="mb-2">
                                     @csrf
                                     <input type="hidden" name="listing_id" value="{{ $listing->listing_id }}">
                                     <div class="input-group mb-2">
                                         <span class="input-group-text">Jumlah</span>
                                         <input type="number" name="jumlah" value="1" min="1" max="{{ $listing->stok }}" class="form-control">
                                     </div>
-                                    <button class="btn btn-primary w-100">Masukkan Keranjang</button>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <button type="submit" formaction="{{ route('katalog.checkout', $listing->listing_id) }}" class="btn btn-primary w-100">Beli Sekarang</button>
+                                        </div>
+                                        <div class="col-6">
+                                            <button type="submit" formaction="{{ route('keranjang.store') }}" class="btn btn-outline-primary w-100">+ Keranjang</button>
+                                        </div>
+                                    </div>
                                 </form>
                             @elseif ($listing->tipe_layanan === 'SEWA')
-                                <form action="{{ route('keranjang.store') }}" method="POST" class="mb-2">
+                                <form method="POST" class="mb-2">
                                     @csrf
                                     <input type="hidden" name="listing_id" value="{{ $listing->listing_id }}">
                                     <div class="row g-2 mb-2">
@@ -105,21 +112,39 @@
                                         <div class="col-6"><label class="form-label text-small mb-0">Selesai sewa</label><input type="date" name="tgl_sewa_selesai" min="{{ now()->toDateString() }}" class="form-control" required></div>
                                     </div>
                                     <div class="input-group mb-2"><span class="input-group-text">Unit</span><input type="number" name="jumlah" value="1" min="1" max="{{ $listing->stok }}" class="form-control"></div>
-                                    <button class="btn btn-primary w-100">Booking &amp; Masukkan Keranjang</button>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <button type="submit" formaction="{{ route('katalog.checkout', $listing->listing_id) }}" class="btn btn-primary w-100">Sewa Sekarang</button>
+                                        </div>
+                                        <div class="col-6">
+                                            <button type="submit" formaction="{{ route('keranjang.store') }}" class="btn btn-outline-primary w-100">+ Keranjang</button>
+                                        </div>
+                                    </div>
                                 </form>
                                 @if ($terisi->count())
-                                    <div class="text-small text-muted mt-2"><strong>Jadwal terisi:</strong>
+                                    <div class="text-small text-muted mt-2 mb-2"><strong>Jadwal terisi:</strong>
                                         @foreach ($terisi as $t) {{ Fmt::tgl($t->tgl_sewa_mulai, 'd M') }}–{{ Fmt::tgl($t->tgl_sewa_selesai, 'd M') }} ({{ $t->jumlah }} unit)@if (!$loop->last), @endif @endforeach
                                     </div>
                                 @endif
-                            @elseif ($diterimaUntukKeranjang)
-                                <form action="{{ route('keranjang.store') }}" method="POST" class="mb-2">
+                            @endif
+
+                            @if ($diterimaUntukKeranjang)
+                                <form method="POST" class="mb-2">
                                     @csrf
                                     <input type="hidden" name="listing_id" value="{{ $listing->listing_id }}">
                                     <input type="hidden" name="offer_id" value="{{ $diterimaUntukKeranjang->offer_id }}">
-                                    <div class="alert alert-success text-small">Penawaran "{{ $diterimaUntukKeranjang->nama_barang_tukar }}" diterima. Selisih bayar <strong>{{ Fmt::rp($diterimaUntukKeranjang->selisih_bayar) }}</strong>.</div>
-                                    <button class="btn btn-primary w-100">Lanjut Tukar Tambah (Keranjang)</button>
+                                    <div class="alert alert-success text-small mb-2">Penawaran "{{ $diterimaUntukKeranjang->nama_barang_tukar }}" diterima. Selisih bayar <strong>{{ Fmt::rp($diterimaUntukKeranjang->selisih_bayar) }}</strong>.</div>
+                                    <div class="row g-2">
+                                        <div class="col-7">
+                                            <button type="submit" formaction="{{ route('katalog.checkout', $listing->listing_id) }}" class="btn btn-primary w-100">Checkout Tukar Tambah</button>
+                                        </div>
+                                        <div class="col-5">
+                                            <button type="submit" formaction="{{ route('keranjang.store') }}" class="btn btn-outline-primary w-100">+ Keranjang</button>
+                                        </div>
+                                    </div>
                                 </form>
+                            @elseif ($listing->tipe_layanan === 'TUKAR_TAMBAH')
+                                <div class="alert alert-light border text-small mb-2">Ajukan barang tukar tambah Anda terlebih dahulu untuk mendapatkan persetujuan harga dari penjual sebelum checkout.</div>
                             @endif
 
                             @if ($listing->tipe_layanan === 'TUKAR_TAMBAH' || ($listing->tipe_layanan === 'PRELOVED' && $listing->terima_tukar_tambah))
