@@ -1,10 +1,62 @@
+<style>
+    @media (min-width: 1200px) {
+        #nav,
+        #nav .nav-content,
+        #nav .menu-container,
+        #nav .menu-container #menu {
+            overflow: visible !important;
+        }
+        #nav .menu-container #menu > li {
+            position: relative;
+        }
+        #nav .menu-container #menu > li > a {
+            padding-left: 0.65rem !important;
+            padding-right: 0.65rem !important;
+            font-size: 0.875rem !important;
+            white-space: nowrap;
+        }
+        #nav .menu-container #menu > li.sirkula-open > ul {
+            display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 190px;
+            background: var(--foreground, #ffffff);
+            border-radius: 0.75rem;
+            padding: 0.5rem 0;
+            margin-top: 0.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            z-index: 1060;
+            list-style: none;
+        }
+        #nav .menu-container #menu > li.sirkula-open > ul li a {
+            display: block;
+            padding: 0.45rem 1rem;
+            color: var(--body, #333333) !important;
+            font-size: 0.875rem;
+            white-space: nowrap;
+        }
+        #nav .menu-container #menu > li.sirkula-open > ul li a:hover,
+        #nav .menu-container #menu > li.sirkula-open > ul li a.active {
+            background-color: rgba(25, 135, 84, 0.08);
+            color: var(--primary, #198754) !important;
+            font-weight: 600;
+        }
+        #nav .menu-icons .list-inline-item:not(:last-child) {
+            margin-right: 0.65rem !important;
+        }
+    }
+</style>
+
 <div id="nav" class="nav-container d-flex">
     <div class="nav-content d-flex">
         <!-- Logo Start -->
         <div class="logo position-relative">
             <a href="{{ auth()->check() ? route(auth()->user()->homeRoute()) : route('katalog.index') }}" class="d-flex align-items-center h-100">
-                <img src="{{ asset('img/sirkula/logo.svg') }}" alt="SIRKULA" style="height: 34px; width: auto;" />
-                <span class="fw-bold text-primary ms-2 d-none d-md-inline" style="letter-spacing: .5px;">SIRKULA</span>
+                <img src="{{ asset('img/sirkula/logo.svg') }}" alt="SIRKULA" style="height: 36px; width: auto;" />
             </a>
         </div>
         <!-- Logo End -->
@@ -49,12 +101,11 @@
             </div>
         </div>
         <!-- User Menu End -->
-
         @else
         <!-- Guest Start -->
         <div class="user-container d-flex align-items-center gap-2">
-            <a href="{{ route('login') }}" class="btn btn-sm btn-outline-primary">Masuk</a>
-            <a href="{{ route('register') }}" class="btn btn-sm btn-primary">Daftar</a>
+            <a href="{{ route('login') }}" class="btn btn-sm btn-outline-light">Masuk</a>
+            <a href="{{ route('register') }}" class="btn btn-sm btn-light text-primary fw-semibold">Daftar</a>
         </div>
         <!-- Guest End -->
         @endauth
@@ -74,13 +125,7 @@
                 </li>
             @endif
             <li class="list-inline-item">
-                <a href="#" id="pinButton" class="pin-button">
-                    <i data-acorn-icon="lock-on" class="unpin" data-acorn-size="18"></i>
-                    <i data-acorn-icon="lock-off" class="pin" data-acorn-size="18"></i>
-                </a>
-            </li>
-            <li class="list-inline-item">
-                <a href="#" id="colorButton">
+                <a href="#" id="colorButton" title="Ubah Tema">
                     <i data-acorn-icon="light-on" class="light" data-acorn-size="18"></i>
                     <i data-acorn-icon="light-off" class="dark" data-acorn-size="18"></i>
                 </a>
@@ -116,3 +161,36 @@
     </div>
     <div class="nav-shadow"></div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const dropdownTriggers = document.querySelectorAll('#nav .menu-container #menu > li > a[href^="#"]');
+
+        dropdownTriggers.forEach(function (trigger) {
+            trigger.addEventListener('click', function (e) {
+                if (window.innerWidth < 1200) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                const parentLi = this.parentElement;
+                const isOpen = parentLi.classList.contains('sirkula-open');
+
+                document.querySelectorAll('#nav .menu-container #menu > li.sirkula-open').forEach(function (item) {
+                    item.classList.remove('sirkula-open');
+                });
+
+                if (!isOpen) {
+                    parentLi.classList.add('sirkula-open');
+                }
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('#nav .menu-container #menu')) {
+                document.querySelectorAll('#nav .menu-container #menu > li.sirkula-open').forEach(function (item) {
+                    item.classList.remove('sirkula-open');
+                });
+            }
+        });
+    });
+</script>
